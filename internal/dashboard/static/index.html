@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GoTaskQ Dashboard</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+            min-height: 100vh;
+        }
+        .header {
+            background: #1e293b;
+            border-bottom: 1px solid #334155;
+            padding: 1rem 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .header h1 { font-size: 1.5rem; color: #38bdf8; }
+        .header .status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.875rem;
+            color: #94a3b8;
+        }
+        .header .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #22c55e;
+        }
+        .header .dot.disconnected { background: #ef4444; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 2rem; }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        .stat-card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+        }
+        .stat-card .label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #94a3b8;
+            margin-bottom: 0.5rem;
+        }
+        .stat-card .value {
+            font-size: 2rem;
+            font-weight: 700;
+        }
+        .stat-card .value.active { color: #38bdf8; }
+        .stat-card .value.failed { color: #f59e0b; }
+        .stat-card .value.dead { color: #ef4444; }
+        .stat-card .value.total { color: #22c55e; }
+        .section {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .section h2 {
+            font-size: 1.125rem;
+            margin-bottom: 1rem;
+            color: #f1f5f9;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 0.75rem 1rem;
+            text-align: left;
+            border-bottom: 1px solid #334155;
+        }
+        th {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #94a3b8;
+        }
+        td { font-size: 0.875rem; }
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.25rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .badge.pending { background: #1e3a5f; color: #38bdf8; }
+        .badge.active { background: #164e63; color: #22d3ee; }
+        .badge.completed { background: #14532d; color: #4ade80; }
+        .badge.failed { background: #451a03; color: #fb923c; }
+        .badge.dead { background: #450a0a; color: #f87171; }
+        .badge.retrying { background: #3b0764; color: #c084fc; }
+        .badge.scheduled { background: #1e1b4b; color: #a78bfa; }
+        .mono { font-family: 'SF Mono', 'Fira Code', monospace; font-size: 0.8rem; }
+        .empty {
+            text-align: center;
+            color: #64748b;
+            padding: 2rem;
+        }
+        .updated {
+            font-size: 0.75rem;
+            color: #64748b;
+            text-align: right;
+            margin-top: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>GoTaskQ</h1>
+        <div class="status">
+            <div class="dot" id="statusDot"></div>
+            <span id="statusText">Connecting...</span>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="label">Total Tasks</div>
+                <div class="value total" id="totalTasks">-</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">Active</div>
+                <div class="value active" id="activeTasks">-</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">Failed</div>
+                <div class="value failed" id="failedTasks">-</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">Dead Letter</div>
+                <div class="value dead" id="deadTasks">-</div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>Queues</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Queue</th>
+                        <th>Pending</th>
+                        <th>Active</th>
+                        <th>Failed</th>
+                        <th>Dead</th>
+                    </tr>
+                </thead>
+                <tbody id="queuesBody">
+                    <tr><td colspan="5" class="empty">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="section">
+            <h2>Recent Tasks</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Type</th>
+                        <th>Queue</th>
+                        <th>Priority</th>
+                        <th>Status</th>
+                        <th>Created</th>
+                    </tr>
+                </thead>
+                <tbody id="tasksBody">
+                    <tr><td colspan="6" class="empty">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="updated" id="updatedAt"></div>
+    </div>
+
+    <script>
+        const priorities = { 1: 'low', 2: 'default', 3: 'high', 4: 'critical' };
+
+        function updateStats(stats) {
+            document.getElementById('totalTasks').textContent = stats.total_tasks;
+            document.getElementById('activeTasks').textContent = stats.active_tasks;
+            document.getElementById('failedTasks').textContent = stats.failed_tasks;
+            document.getElementById('deadTasks').textContent = stats.dead_tasks;
+
+            const queuesBody = document.getElementById('queuesBody');
+            if (stats.queues && stats.queues.length > 0) {
+                queuesBody.innerHTML = stats.queues.map(q => `
+                    <tr>
+                        <td><strong>${q.name}</strong></td>
+                        <td>${q.pending}</td>
+                        <td>${q.active}</td>
+                        <td>${q.failed}</td>
+                        <td>${q.dead}</td>
+                    </tr>
+                `).join('');
+            } else {
+                queuesBody.innerHTML = '<tr><td colspan="5" class="empty">No queues</td></tr>';
+            }
+
+            document.getElementById('updatedAt').textContent =
+                'Last updated: ' + new Date(stats.updated_at).toLocaleTimeString();
+        }
+
+        function formatDate(iso) {
+            if (!iso) return '-';
+            return new Date(iso).toLocaleString();
+        }
+
+        function updateTasks(data) {
+            const body = document.getElementById('tasksBody');
+            if (!data.tasks || data.tasks.length === 0) {
+                body.innerHTML = '<tr><td colspan="6" class="empty">No tasks</td></tr>';
+                return;
+            }
+            body.innerHTML = data.tasks.map(t => `
+                <tr>
+                    <td class="mono">${(t.ID || '').substring(0, 8)}...</td>
+                    <td>${t.Type || '-'}</td>
+                    <td>${t.Queue || 'default'}</td>
+                    <td>${priorities[t.Priority] || 'default'}</td>
+                    <td><span class="badge ${(t.Status || '').toLowerCase()}">${t.Status || '-'}</span></td>
+                    <td class="mono">${formatDate(t.CreatedAt)}</td>
+                </tr>
+            `).join('');
+        }
+
+        function connectSSE() {
+            const dot = document.getElementById('statusDot');
+            const text = document.getElementById('statusText');
+
+            const es = new EventSource('/dashboard/api/events');
+
+            es.onopen = () => {
+                dot.className = 'dot';
+                text.textContent = 'Connected';
+            };
+
+            es.onmessage = (e) => {
+                try {
+                    const stats = JSON.parse(e.data);
+                    updateStats(stats);
+                } catch (err) {
+                    console.error('parse error:', err);
+                }
+            };
+
+            es.onerror = () => {
+                dot.className = 'dot disconnected';
+                text.textContent = 'Reconnecting...';
+            };
+        }
+
+        async function fetchTasks() {
+            try {
+                const res = await fetch('/dashboard/api/tasks');
+                const data = await res.json();
+                updateTasks(data);
+            } catch (err) {
+                console.error('fetch tasks error:', err);
+            }
+        }
+
+        connectSSE();
+        fetchTasks();
+        setInterval(fetchTasks, 5000);
+    </script>
+</body>
+</html>
