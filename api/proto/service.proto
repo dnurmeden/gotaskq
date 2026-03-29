@@ -1,0 +1,134 @@
+syntax = "proto3";
+
+package gotaskq.v1;
+
+option go_package = "github.com/nurmeden/gotaskq/api/gen/go;gotaskqv1";
+
+import "google/api/annotations.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/duration.proto";
+import "task.proto";
+
+// TaskService provides operations for submitting and managing tasks.
+service TaskService {
+  // SubmitTask submits a new task for processing.
+  rpc SubmitTask(SubmitTaskRequest) returns (SubmitTaskResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/tasks"
+      body: "*"
+    };
+  }
+
+  // GetTask retrieves a task by its ID.
+  rpc GetTask(GetTaskRequest) returns (GetTaskResponse) {
+    option (google.api.http) = {
+      get: "/api/v1/tasks/{task_id}"
+    };
+  }
+
+  // GetTaskResult retrieves the result of a completed task.
+  rpc GetTaskResult(GetTaskResultRequest) returns (GetTaskResultResponse) {
+    option (google.api.http) = {
+      get: "/api/v1/tasks/{task_id}/result"
+    };
+  }
+
+  // ListTasks lists tasks with optional filtering and cursor-based pagination.
+  rpc ListTasks(ListTasksRequest) returns (ListTasksResponse) {
+    option (google.api.http) = {
+      get: "/api/v1/tasks"
+    };
+  }
+
+  // CancelTask cancels a pending or scheduled task.
+  rpc CancelTask(CancelTaskRequest) returns (CancelTaskResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/tasks/{task_id}/cancel"
+    };
+  }
+
+  // RetryTask re-enqueues a failed or dead task.
+  rpc RetryTask(RetryTaskRequest) returns (RetryTaskResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/tasks/{task_id}/retry"
+    };
+  }
+}
+
+// SubmitTaskRequest is the request to submit a new task.
+message SubmitTaskRequest {
+  string type = 1;
+  google.protobuf.Struct payload = 2;
+  string queue = 3;
+  Priority priority = 4;
+  int32 max_retries = 5;
+  google.protobuf.Duration timeout = 6;
+  google.protobuf.Duration delay = 7;
+  google.protobuf.Duration unique_for = 8;
+}
+
+// SubmitTaskResponse is returned after successfully submitting a task.
+message SubmitTaskResponse {
+  Task task = 1;
+  string request_id = 2;
+}
+
+// GetTaskRequest is the request to retrieve a task by ID.
+message GetTaskRequest {
+  string task_id = 1;
+}
+
+// GetTaskResponse is returned with the requested task.
+message GetTaskResponse {
+  Task task = 1;
+  string request_id = 2;
+}
+
+// GetTaskResultRequest is the request to retrieve a task's result.
+message GetTaskResultRequest {
+  string task_id = 1;
+}
+
+// GetTaskResultResponse is returned with the task result.
+message GetTaskResultResponse {
+  TaskResult result = 1;
+  string request_id = 2;
+}
+
+// ListTasksRequest supports cursor-based pagination and filtering.
+message ListTasksRequest {
+  string queue = 1;
+  TaskStatus status = 2;
+  string task_type = 3;
+  int32 page_size = 4;
+  string cursor = 5;
+}
+
+// ListTasksResponse returns a page of tasks with a cursor for the next page.
+message ListTasksResponse {
+  repeated Task tasks = 1;
+  string next_cursor = 2;
+  string request_id = 3;
+}
+
+// CancelTaskRequest is the request to cancel a task.
+message CancelTaskRequest {
+  string task_id = 1;
+}
+
+// CancelTaskResponse is returned after cancelling a task.
+message CancelTaskResponse {
+  Task task = 1;
+  string request_id = 2;
+}
+
+// RetryTaskRequest is the request to retry a failed task.
+message RetryTaskRequest {
+  string task_id = 1;
+}
+
+// RetryTaskResponse is returned after re-enqueuing a task.
+message RetryTaskResponse {
+  Task task = 1;
+  string request_id = 2;
+}
