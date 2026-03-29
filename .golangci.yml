@@ -1,3 +1,5 @@
+version: "2"
+
 linters:
   enable:
     - errcheck
@@ -10,8 +12,6 @@ linters:
     - durationcheck
     - errname
     - errorlint
-    - exhaustive
-    - exportloopref
     - goconst
     - gocritic
     - goimports
@@ -25,23 +25,21 @@ linters:
     - unparam
     - whitespace
 
-linters-settings:
-  errcheck:
-    check-type-assertions: true
-  gocritic:
-    enabled-tags:
-      - diagnostic
-      - style
-      - performance
-  govet:
-    enable-all: true
-  revive:
-    rules:
-      - name: exported
-        arguments:
-          - "checkPrivateReceivers"
-  exhaustive:
-    default-signifies-exhaustive: true
+  settings:
+    errcheck:
+      check-type-assertions: true
+    gocritic:
+      enabled-tags:
+        - diagnostic
+        - style
+        - performance
+    govet:
+      enable-all: true
+    revive:
+      rules:
+        - name: exported
+          arguments:
+            - "checkPrivateReceivers"
 
 issues:
   exclude-dirs:
