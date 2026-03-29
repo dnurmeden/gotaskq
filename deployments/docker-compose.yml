@@ -1,0 +1,100 @@
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  postgres:
+    image: postgres:16-alpine
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: gotaskq
+      POSTGRES_PASSWORD: gotaskq
+      POSTGRES_DB: gotaskq
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gotaskq"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+      - prom-data:/prometheus
+    depends_on:
+      - redis
+      - postgres
+
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning
+      - ./grafana/dashboards:/var/lib/grafana/dashboards
+    depends_on:
+      - prometheus
+
+  jaeger:
+    image: jaegertracing/all-in-one:latest
+    ports:
+      - "4317:4317"   # OTLP gRPC
+      - "16686:16686" # Jaeger UI
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+
+  gotaskq-server:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      target: server
+    ports:
+      - "50051:50051"
+      - "8080:8080"
+    environment:
+      GOTASKQ_REDIS_ADDR: redis:6379
+      GOTASKQ_POSTGRES_DSN: postgres://gotaskq:gotaskq@postgres:5432/gotaskq?sslmode=disable
+      GOTASKQ_LOG_FORMAT: json
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+
+  gotaskq-worker:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      target: worker
+    environment:
+      GOTASKQ_REDIS_ADDR: redis:6379
+      GOTASKQ_WORKER_CONCURRENCY: "20"
+      GOTASKQ_LOG_FORMAT: json
+    depends_on:
+      redis:
+        condition: service_healthy
+
+volumes:
+  redis-data:
+  pg-data:
+  prom-data:
+  grafana-data:

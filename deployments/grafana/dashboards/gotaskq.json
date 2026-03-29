@@ -1,0 +1,98 @@
+{
+  "dashboard": {
+    "id": null,
+    "uid": "gotaskq",
+    "title": "GoTaskQ Overview",
+    "timezone": "browser",
+    "refresh": "10s",
+    "time": {
+      "from": "now-1h",
+      "to": "now"
+    },
+    "panels": [
+      {
+        "id": 1,
+        "title": "Tasks Enqueued (rate/s)",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+        "targets": [
+          {
+            "expr": "sum(rate(gotaskq_broker_tasks_enqueued_total[1m])) by (queue)",
+            "legendFormat": "{{queue}}"
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "title": "Tasks Processed (rate/s)",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+        "targets": [
+          {
+            "expr": "sum(rate(gotaskq_worker_tasks_processed_total[1m])) by (task_type)",
+            "legendFormat": "{{task_type}}"
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "title": "Task Duration (p99)",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.99, sum(rate(gotaskq_worker_task_duration_seconds_bucket[5m])) by (le, task_type))",
+            "legendFormat": "p99 {{task_type}}"
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "title": "Failed Tasks (rate/s)",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+        "targets": [
+          {
+            "expr": "sum(rate(gotaskq_worker_tasks_failed_total[1m])) by (task_type)",
+            "legendFormat": "{{task_type}}"
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "title": "Worker Pool Active",
+        "type": "gauge",
+        "gridPos": { "h": 8, "w": 6, "x": 0, "y": 16 },
+        "targets": [
+          {
+            "expr": "gotaskq_worker_pool_active"
+          }
+        ]
+      },
+      {
+        "id": 6,
+        "title": "Dead-Letter Tasks",
+        "type": "stat",
+        "gridPos": { "h": 8, "w": 6, "x": 6, "y": 16 },
+        "targets": [
+          {
+            "expr": "sum(gotaskq_worker_tasks_dead_total)"
+          }
+        ]
+      },
+      {
+        "id": 7,
+        "title": "Circuit Breaker State",
+        "type": "table",
+        "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
+        "targets": [
+          {
+            "expr": "gotaskq_worker_circuit_breaker_state",
+            "format": "table",
+            "instant": true
+          }
+        ]
+      }
+    ]
+  }
+}
